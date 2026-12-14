@@ -1,4 +1,4 @@
-﻿// 串口调试助手 UTF-8 版  ——  界面与操作习惯对齐 SSCOM 5.13.1
+﻿// COMPad 串口调试器  ——  界面与操作习惯沿用 SSCOM 5.13.1，原生支持 UTF-8
 // 差别：接收/发送编码可选（UTF-8 / GBK / GB18030 / Big5 / ASCII / Latin-1），切换后历史数据按新编码重绘
 using System;
 using System.Collections.Generic;
@@ -146,7 +146,7 @@ namespace SerialAssist
             Font = new Font("宋体", 9F);
             ClientSize = new Size(792, 561);
             MinimumSize = new Size(800, 600);
-            Text = "SSCOM UTF-8版 串口数据调试器  v1.1";
+            Text = "COMPad 串口调试器  v1.2  ·  原生 UTF-8";
             BackColor = SystemColors.Control;
 
             int W = ClientSize.Width;
