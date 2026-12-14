@@ -147,7 +147,7 @@ namespace SerialAssist
             Font = new Font("宋体", 9F);
             ClientSize = new Size(792, 561);
             MinimumSize = new Size(800, 600);
-            Text = "COMPad 串口调试器  v1.3  ·  原生 UTF-8";
+            Text = "COMPad 串口调试器  v1.4  ·  原生 UTF-8";
             BackColor = SystemColors.Control;
 
             int W = ClientSize.Width;
@@ -227,7 +227,29 @@ namespace SerialAssist
             mTool.DropDownItems.Add(new ToolStripSeparator());
             mTool.DropDownItems.Add(MkItem("更多串口设置...", delegate { ShowMore(); }));
 
+            ToolStripMenuItem mDrv = new ToolStripMenuItem("驱动");
+            mDrv.DropDownItems.Add(MkItem("CP2102 / CP210x 驱动下载（Silicon Labs 官网）", delegate
+            {
+                OpenUrl("https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers");
+            }));
+            mDrv.DropDownItems.Add(MkItem("CH340 / CH341 驱动下载（沁恒 WCH 官网）", delegate
+            {
+                OpenUrl("https://www.wch.cn/downloads/CH341SER_EXE.html");
+            }));
+            mDrv.DropDownItems.Add(new ToolStripSeparator());
+            mDrv.DropDownItems.Add(MkItem("打开设备管理器（看端口号 / 查驱动）", delegate { OpenDevMgr(); }));
+
             ToolStripMenuItem mHelp = new ToolStripMenuItem("帮助");
+            mHelp.DropDownItems.Add(MkItem("驱动下载说明...", delegate
+            {
+                MessageBox.Show(
+                    "串口工具只负责收发数据，USB 转串口的驱动要单独装。\n\n" +
+                    "· CP2102 / CP2104 / CP2108（Silicon Labs）\n  菜单 驱动 → CP2102 / CP210x 驱动下载\n" +
+                    "· CH340 / CH341（沁恒 WCH）\n  菜单 驱动 → CH340 / CH341 驱动下载\n\n" +
+                    "装完在设备管理器里应该能看到“USB-SERIAL CH340 (COM5)”这种带括号的项，\n" +
+                    "括号里的 COM 号就是本程序端口号下拉框里的那一项。",
+                    "驱动下载说明", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }));
             mHelp.DropDownItems.Add(MkItem("关于", delegate { ShowAbout(); }));
 
             mnu.Items.Add(mPort);
@@ -235,6 +257,7 @@ namespace SerialAssist
             mnu.Items.Add(mView);
             mnu.Items.Add(mSend);
             mnu.Items.Add(mTool);
+            mnu.Items.Add(mDrv);
             mnu.Items.Add(mHelp);
             MainMenuStrip = mnu;
 
@@ -509,6 +532,52 @@ namespace SerialAssist
             Controls.Add(pBottom);
             ResumeLayout(false);
             PerformLayout();
+        }
+
+        void OpenUrl(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(url);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("无法打开浏览器，请手动访问：\r\n" + url + "\r\n\r\n" + ex.Message,
+                    "COMPad", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void OpenDevMgr()
+        {
+            try { System.Diagnostics.Process.Start("devmgmt.msc"); }
+            catch (Exception ex) { MessageBox.Show("无法打开设备管理器：" + ex.Message, "COMPad"); }
+        }
+
+        public void DumpMenu(StringBuilder rep)
+        {
+            if (MainMenuStrip == null) return;
+            foreach (ToolStripItem it in MainMenuStrip.Items)
+            {
+                ToolStripMenuItem m = it as ToolStripMenuItem;
+                if (m == null) continue;
+                rep.Append(m.Text + ":");
+                foreach (ToolStripItem c in m.DropDownItems)
+                {
+                    ToolStripMenuItem cm = c as ToolStripMenuItem;
+                    if (cm != null && cm.DropDownItems.Count > 0)
+                    {
+                        rep.Append(" [" + cm.Text + " ->");
+                        foreach (ToolStripItem g in cm.DropDownItems)
+                        {
+                            ToolStripMenuItem gm = g as ToolStripMenuItem;
+                            rep.Append(" " + (gm == null ? "-" : gm.Text));
+                        }
+                        rep.Append(" ]");
+                    }
+                    else rep.Append(" " + (cm == null ? "-" : cm.Text));
+                }
+                rep.AppendLine();
+            }
         }
 
         void UpdateAutoReHint()
@@ -1597,6 +1666,7 @@ namespace SerialAssist
                     f.Show();
                     Application.DoEvents();
                     StringBuilder rep = new StringBuilder();
+                    f.DumpMenu(rep);
                     int bad = f.CountOverlaps(rep);
                     rep.AppendLine("[默认大小] 重叠=" + bad + "  窗口=" + f.ClientSize.ToString());
                     f.WindowState = FormWindowState.Maximized;
