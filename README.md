@@ -3,6 +3,8 @@
 > 原生支持 UTF-8 的串口调试工具。布局与操作习惯沿用 SSCOM 5.13.1，单文件 exe（约 230 KB），绿色免安装，插拔自动重连。
 >
 > **COM** = 串口，**Pad** = 便签。读作 "COM Pad"：一块随手可写的串口便签。
+>
+> 当前版本 **v1.4** ｜ [更新记录](CHANGELOG.md) ｜ 直接下载 [COMPad.exe](COMPad.exe)
 
 ![界面](docs/screenshot.png)
 
@@ -111,4 +113,5 @@ USB 转串口驱动没装好。菜单 `驱动 → CP2102 / CP210x 驱动下载` 
 ## License
 
 MIT
+
 
