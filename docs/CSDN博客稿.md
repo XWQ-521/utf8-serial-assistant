@@ -2,7 +2,7 @@
 
 先说结论：如果你也在用 `printf("电机已启动\r\n")` 打完串口看到一片 `µç»úÒÑÆô¶¯`，那不是你板子的问题，是串口助手解码搞错了。我把这件事彻底解决了一下——写了个叫 **COMPad** 的串口调试器，布局和按键位置照 SSCOM 抄，编码做成可切换，顺手补了插拔自动重连。单文件 exe，231 KB，免安装。目前更新到 **v1.4**。
 
-![COMPad 界面](https://aka.doubaocdn.com/s/fU6D4etToX)
+![COMPad v1.4 界面（含“驱动”菜单）](https://aka.doubaocdn.com/s/tTVCb6rYpr)
 
 ## 一、乱码到底是怎么来的
 
@@ -106,5 +106,6 @@ GitHub：`https://github.com/XWQ-521/utf8-serial-assistant`
 仓库里直接有编译好的 `COMPad.exe`，点开 Raw 下载就能用；也可以 `build.bat` 一行自己编。MIT 协议，随便改随便用，商用也行。
 
 如果你也被 UTF-8 乱码折腾过，或者觉得 SSCOM 少了什么功能，评论区聊聊——说不定下一个版本就加上了。
+
 
 
