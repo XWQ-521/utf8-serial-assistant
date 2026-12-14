@@ -151,8 +151,8 @@ namespace SerialAssist
 
             int W = ClientSize.Width;
             int H = ClientSize.Height;
-            int r1 = H - 200, r2 = H - 174, r3 = H - 148, r4 = H - 122;
-            int rTx = H - 94;
+            int r1 = 0, r2 = 26, r3 = 52, r4 = 78;
+            int rTx = 106;
 
             // ---------------- 菜单 ----------------
             MenuStrip mnu = new MenuStrip();
@@ -236,6 +236,12 @@ namespace SerialAssist
             mnu.Items.Add(mHelp);
             MainMenuStrip = mnu;
 
+            // ---------------- 底部容器（随窗口底边固定） ----------------
+            pBottom = new Panel();
+            pBottom.Dock = DockStyle.Bottom;
+            pBottom.Height = 200;
+            pBottom.BackColor = SystemColors.Control;
+
             // ---------------- 接收区 ----------------
             txtRx = new TextBox();
             txtRx.Multiline = true;
@@ -246,7 +252,7 @@ namespace SerialAssist
             txtRx.ForeColor = Color.FromArgb(20, 20, 20);
             txtRx.BorderStyle = BorderStyle.FixedSingle;
             txtRx.Font = new Font("宋体", 9F);
-            txtRx.SetBounds(6, 28, W - 12, r1 - 34);
+            txtRx.SetBounds(6, 28, W - 12, H - 200 - 34);
             txtRx.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             // ---------------- 第 1 行：文件与窗口 ----------------
@@ -419,7 +425,7 @@ namespace SerialAssist
             // ---------------- 发送区 ----------------
             btnSend = Btn("发  送", delegate { DoSend(); });
             btnSend.Font = new Font("宋体", 10F);
-            btnSend.SetBounds(6, rTx, 66, H - 22 - rTx);
+            btnSend.SetBounds(6, rTx, 66, 74);
             btnSend.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
             txtTx = new TextBox();
@@ -430,14 +436,14 @@ namespace SerialAssist
             txtTx.ForeColor = Color.FromArgb(20, 20, 20);
             txtTx.BorderStyle = BorderStyle.FixedSingle;
             txtTx.Font = new Font("宋体", 9F);
-            txtTx.SetBounds(78, rTx, W - 84, H - 22 - rTx);
+            txtTx.SetBounds(78, rTx, W - 84, 74);
             txtTx.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             txtTx.KeyDown += OnTxKeyDown;
 
             // ---------------- 状态栏 ----------------
             Panel pStatus = new Panel();
             pStatus.BorderStyle = BorderStyle.Fixed3D;
-            pStatus.SetBounds(0, H - 20, W, 20);
+            pStatus.SetBounds(0, 180, W, 20);
             pStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
             lblCnt = Lab("S:0  R:0");
@@ -452,54 +458,84 @@ namespace SerialAssist
             pStatus.Controls.Add(lblStatus);
 
             Controls.Add(txtRx);
-            Controls.Add(bClear);
-            Controls.Add(bOpenFile);
-            Controls.Add(txtFile);
-            Controls.Add(bSendFile);
-            Controls.Add(bStop);
-            Controls.Add(bClearTx);
-            Controls.Add(chkTop);
-            Controls.Add(bFont);
-            Controls.Add(bSaveCfg);
-            Controls.Add(bExt);
-            Controls.Add(lPort);
-            Controls.Add(cbPort);
-            Controls.Add(bRefresh);
-            Controls.Add(btnOpen);
-            Controls.Add(chkHexShow);
-            Controls.Add(bSaveRx);
-            Controls.Add(chkToFile);
-            Controls.Add(chkHexSend);
-            Controls.Add(lTimer);
-            Controls.Add(txtInterval);
-            Controls.Add(lMs);
-            Controls.Add(chkCrlf);
-            Controls.Add(bMore);
-            Controls.Add(lTo);
-            Controls.Add(lTimeout);
-            Controls.Add(chkTs);
-            Controls.Add(chkWrap);
-            Controls.Add(lEnc);
-            Controls.Add(cbEnc);
-            Controls.Add(btnTimer);
-            Controls.Add(lBaud);
-            Controls.Add(cbBaud);
-            Controls.Add(lPar);
-            Controls.Add(cbParity);
-            Controls.Add(lData);
-            Controls.Add(cbData);
-            Controls.Add(lStop);
-            Controls.Add(cbStop);
-            Controls.Add(chkDtr);
-            Controls.Add(chkRts);
-            Controls.Add(lHint);
-            Controls.Add(btnSend);
-            Controls.Add(txtTx);
-            Controls.Add(pStatus);
+            pBottom.Controls.Add(bClear);
+            pBottom.Controls.Add(bOpenFile);
+            pBottom.Controls.Add(txtFile);
+            pBottom.Controls.Add(bSendFile);
+            pBottom.Controls.Add(bStop);
+            pBottom.Controls.Add(bClearTx);
+            pBottom.Controls.Add(chkTop);
+            pBottom.Controls.Add(bFont);
+            pBottom.Controls.Add(bSaveCfg);
+            pBottom.Controls.Add(bExt);
+            pBottom.Controls.Add(lPort);
+            pBottom.Controls.Add(cbPort);
+            pBottom.Controls.Add(bRefresh);
+            pBottom.Controls.Add(btnOpen);
+            pBottom.Controls.Add(chkHexShow);
+            pBottom.Controls.Add(bSaveRx);
+            pBottom.Controls.Add(chkToFile);
+            pBottom.Controls.Add(chkHexSend);
+            pBottom.Controls.Add(lTimer);
+            pBottom.Controls.Add(txtInterval);
+            pBottom.Controls.Add(lMs);
+            pBottom.Controls.Add(chkCrlf);
+            pBottom.Controls.Add(bMore);
+            pBottom.Controls.Add(lTo);
+            pBottom.Controls.Add(lTimeout);
+            pBottom.Controls.Add(chkTs);
+            pBottom.Controls.Add(chkWrap);
+            pBottom.Controls.Add(lEnc);
+            pBottom.Controls.Add(cbEnc);
+            pBottom.Controls.Add(btnTimer);
+            pBottom.Controls.Add(lBaud);
+            pBottom.Controls.Add(cbBaud);
+            pBottom.Controls.Add(lPar);
+            pBottom.Controls.Add(cbParity);
+            pBottom.Controls.Add(lData);
+            pBottom.Controls.Add(cbData);
+            pBottom.Controls.Add(lStop);
+            pBottom.Controls.Add(cbStop);
+            pBottom.Controls.Add(chkDtr);
+            pBottom.Controls.Add(chkRts);
+            pBottom.Controls.Add(lHint);
+            pBottom.Controls.Add(btnSend);
+            pBottom.Controls.Add(txtTx);
+            pBottom.Controls.Add(pStatus);
             Controls.Add(mnu);
 
+            Controls.Add(pBottom);
             ResumeLayout(false);
             PerformLayout();
+        }
+
+        public int CountOverlaps(StringBuilder rep)
+        {
+            return CountIn(this, rep);
+        }
+
+        int CountIn(Control parent, StringBuilder rep)
+        {
+            int bad = 0;
+            List<Control> cs = new List<Control>();
+            foreach (Control c in parent.Controls)
+            {
+                if (c is MenuStrip) continue;
+                if (c.Width <= 0 || c.Height <= 0) continue;
+                cs.Add(c);
+            }
+            for (int i = 0; i < cs.Count; i++)
+            {
+                for (int j = i + 1; j < cs.Count; j++)
+                {
+                    if (!cs[i].Bounds.IntersectsWith(cs[j].Bounds)) continue;
+                    bad++;
+                    rep.AppendLine("重叠: [" + cs[i].Text + "] " + cs[i].Bounds.ToString()
+                        + "  x  [" + cs[j].Text + "] " + cs[j].Bounds.ToString());
+                }
+            }
+            foreach (Control c in parent.Controls) bad += CountIn(c, rep);
+            return bad;
         }
 
         void SaveCfgClick()
@@ -1550,35 +1586,20 @@ namespace SerialAssist
                     f.Opacity = 0.01;
                     f.Show();
                     Application.DoEvents();
-                    string report = "";
-                    int bad = 0;
-                    List<Control> cs = new List<Control>();
-                    foreach (Control c in f.Controls)
-                    {
-                        if (c is MenuStrip) continue;
-                        if (c.Width <= 0 || c.Height <= 0) continue;
-                        cs.Add(c);
-                    }
-                    for (int i = 0; i < cs.Count; i++)
-                    {
-                        for (int j = i + 1; j < cs.Count; j++)
-                        {
-                            Rectangle a = cs[i].Bounds;
-                            Rectangle b = cs[j].Bounds;
-                            if (a.IntersectsWith(b))
-                            {
-                                bad++;
-                                report += "重叠: [" + cs[i].Text + "] " + a.ToString()
-                                    + "  ×  [" + cs[j].Text + "] " + b.ToString() + "\r\n";
-                            }
-                        }
-                    }
-                    report += "控件数=" + cs.Count + "  重叠=" + bad + "\r\n";
+                    StringBuilder rep = new StringBuilder();
+                    int bad = f.CountOverlaps(rep);
+                    rep.AppendLine("[默认大小] 重叠=" + bad + "  窗口=" + f.ClientSize.ToString());
+                    f.WindowState = FormWindowState.Maximized;
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(400);
+                    Application.DoEvents();
+                    int bad2 = f.CountOverlaps(rep);
+                    rep.AppendLine("[最大化] 重叠=" + bad2 + "  窗口=" + f.ClientSize.ToString());
                     System.IO.File.WriteAllText(
                         System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "layout_check.txt"),
-                        report, new UTF8Encoding(false));
+                        rep.ToString(), new UTF8Encoding(false));
                     f.Close();
-                    Environment.Exit(bad);
+                    Environment.Exit(bad + bad2);
                 }
                 if (args.Length > 0 && args[0] == "--selftest")
                 {
