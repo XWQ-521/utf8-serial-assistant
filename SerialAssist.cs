@@ -41,7 +41,8 @@ namespace SerialAssist
         bool wantOpen = false, autoReconnect = true, inWatch = false;
         string wantPort = "", wantDesc = "";
         System.Windows.Forms.Timer tWatch;
-        ToolStripMenuItem miAutoRe;
+        ToolStripMenuItem miAutoRe, miTsLine;
+        bool tsPerLine = false;
         Label lHint;
         int tickCount = 0;
         static readonly string[] EncNames = { "UTF-8", "GBK", "GB18030", "GB2312", "Big5", "UTF-16LE", "ASCII", "Latin-1" };
@@ -147,7 +148,7 @@ namespace SerialAssist
             Font = new Font("宋体", 9F);
             ClientSize = new Size(792, 561);
             MinimumSize = new Size(800, 600);
-            Text = "COMPad 串口调试器  v1.4  ·  原生 UTF-8";
+            Text = "COMPad 串口调试器  v1.5  ·  原生 UTF-8";
             BackColor = SystemColors.Control;
 
             int W = ClientSize.Width;
@@ -192,9 +193,17 @@ namespace SerialAssist
             ToolStripMenuItem miHexShow = MkItem("HEX显示", delegate { chkHexShow.Checked = !chkHexShow.Checked; });
             ToolStripMenuItem miTs = MkItem("加时间戳和分包显示", delegate { chkTs.Checked = !chkTs.Checked; });
             ToolStripMenuItem miWrap = MkItem("自动换行", delegate { chkWrap.Checked = !chkWrap.Checked; });
+            miTsLine = MkItem("时间戳逐行显示（每行都带时间）", delegate
+            {
+                tsPerLine = !tsPerLine;
+                miTsLine.Checked = tsPerLine;
+                Rerender();
+            });
+            miTsLine.Checked = tsPerLine;
             ToolStripMenuItem mView = new ToolStripMenuItem("显示");
             mView.DropDownItems.Add(miHexShow);
             mView.DropDownItems.Add(miTs);
+            mView.DropDownItems.Add(miTsLine);
             mView.DropDownItems.Add(miWrap);
             mView.DropDownItems.Add(new ToolStripSeparator());
             mView.DropDownItems.Add(MkItem("清除窗口", delegate { ClearRx(); }));
@@ -204,6 +213,7 @@ namespace SerialAssist
             {
                 miHexShow.Checked = chkHexShow.Checked;
                 miTs.Checked = chkTs.Checked;
+                miTsLine.Checked = tsPerLine;
                 miWrap.Checked = chkWrap.Checked;
             };
 
@@ -1004,8 +1014,45 @@ namespace SerialAssist
             {
                 body = GetEnc().GetString(d);
             }
-            if (chkTs.Checked) body = "[" + t.ToString("HH:mm:ss.fff") + "] " + body;
+            if (chkTs.Checked)
+            {
+                string stamp = "[" + t.ToString("HH:mm:ss.fff") + "] ";
+                if (tsPerLine && !chkHexShow.Checked && body.IndexOf('\n') >= 0) body = StampLines(body, stamp);
+                else body = stamp + body;
+            }
             return body;
+        }
+
+        string StampLines(string s, string stamp)
+        {
+            string[] parts = s.Replace("\r\n", "\n").Split('\n');
+            StringBuilder sb = new StringBuilder();
+            int n = parts.Length;
+            bool tailNl = (n > 0 && parts[n - 1].Length == 0);
+            int use = tailNl ? n - 1 : n;
+            for (int i = 0; i < use; i++)
+            {
+                if (i > 0) sb.Append("\r\n");
+                sb.Append(stamp).Append(parts[i]);
+            }
+            if (tailNl) sb.Append("\r\n");
+            return sb.ToString();
+        }
+
+        public string Fmt(string s)
+        {
+            return Format(DateTime.Now, new UTF8Encoding(false).GetBytes(s));
+        }
+
+        public void SetTs(bool on)
+        {
+            chkTs.Checked = on;
+        }
+
+        public void SetTsPerLine(bool on)
+        {
+            tsPerLine = on;
+            if (miTsLine != null) miTsLine.Checked = on;
         }
 
         void Rerender()
@@ -1348,6 +1395,7 @@ namespace SerialAssist
                 sb.AppendLine("enc=" + cbEnc.SelectedIndex);
                 sb.AppendLine("hexshow=" + (chkHexShow.Checked ? 1 : 0));
                 sb.AppendLine("ts=" + (chkTs.Checked ? 1 : 0));
+                sb.AppendLine("tsline=" + (tsPerLine ? 1 : 0));
                 sb.AppendLine("wrap=" + (chkWrap.Checked ? 1 : 0));
                 sb.AppendLine("top=" + (chkTop.Checked ? 1 : 0));
                 sb.AppendLine("hexsend=" + (chkHexSend.Checked ? 1 : 0));
@@ -1396,6 +1444,7 @@ namespace SerialAssist
                         case "enc": cbEnc.SelectedIndex = Clamp(int.Parse(v), cbEnc.Items.Count); break;
                         case "hexshow": chkHexShow.Checked = v == "1"; break;
                         case "ts": chkTs.Checked = v == "1"; break;
+                        case "tsline": tsPerLine = v == "1"; if (miTsLine != null) miTsLine.Checked = tsPerLine; break;
                         case "wrap": chkWrap.Checked = v == "1"; break;
                         case "top": chkTop.Checked = v == "1"; break;
                         case "hexsend": chkHexSend.Checked = v == "1"; break;
@@ -1680,6 +1729,26 @@ namespace SerialAssist
                         rep.ToString(), new UTF8Encoding(false));
                     f.Close();
                     Environment.Exit(bad + bad2);
+                }
+                if (args.Length > 0 && args[0] == "--testfmt")
+                {
+                    StringBuilder t2 = new StringBuilder();
+                    f.SetTs(true);
+                    t2.AppendLine("[按包] 一次收到两行:");
+                    t2.Append(f.Fmt("low power\r\nStart PHY autonegotiation\r\n"));
+                    t2.AppendLine();
+                    f.SetTsPerLine(true);
+                    t2.AppendLine("[逐行] 同一次收到两行:");
+                    t2.Append(f.Fmt("low power\r\nStart PHY autonegotiation\r\n"));
+                    t2.AppendLine();
+                    t2.AppendLine("[逐行] 半包（末尾没换行）:");
+                    t2.Append(f.Fmt("Waiting for PHY"));
+                    t2.AppendLine();
+                    System.IO.File.WriteAllText(
+                        System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "fmt_test.txt"),
+                        t2.ToString(), new UTF8Encoding(false));
+                    f.Close();
+                    Environment.Exit(0);
                 }
                 if (args.Length > 0 && args[0] == "--selftest")
                 {
