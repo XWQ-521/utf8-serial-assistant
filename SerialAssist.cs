@@ -42,6 +42,7 @@ namespace SerialAssist
         string wantPort = "", wantDesc = "";
         System.Windows.Forms.Timer tWatch;
         ToolStripMenuItem miAutoRe;
+        Label lHint;
         int tickCount = 0;
         static readonly string[] EncNames = { "UTF-8", "GBK", "GB18030", "GB2312", "Big5", "UTF-16LE", "ASCII", "Latin-1" };
         static readonly string[] BaudList = { "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600", "1000000", "1500", "2000000", "2400", "4800", "3000000" };
@@ -146,7 +147,7 @@ namespace SerialAssist
             Font = new Font("宋体", 9F);
             ClientSize = new Size(792, 561);
             MinimumSize = new Size(800, 600);
-            Text = "COMPad 串口调试器  v1.2  ·  原生 UTF-8";
+            Text = "COMPad 串口调试器  v1.3  ·  原生 UTF-8";
             BackColor = SystemColors.Control;
 
             int W = ClientSize.Width;
@@ -183,6 +184,7 @@ namespace SerialAssist
             {
                 autoReconnect = !autoReconnect;
                 miAutoRe.Checked = autoReconnect;
+                UpdateAutoReHint();
             });
             miAutoRe.Checked = autoReconnect;
             mSet.DropDownItems.Add(miAutoRe);
@@ -418,9 +420,9 @@ namespace SerialAssist
             chkRts = Chk("RTS", delegate { ApplyLines(); });
             chkRts.SetBounds(x, r4 + 3, 50, 20); x += 54;
 
-            Label lHint = Lab("插拔自动重连已开启");
-            lHint.ForeColor = Color.Gray;
+            lHint = Lab("");
             lHint.SetBounds(x + 4, r4 + 4, 150, 20);
+            UpdateAutoReHint();
 
             // ---------------- 发送区 ----------------
             btnSend = Btn("发  送", delegate { DoSend(); });
@@ -507,6 +509,13 @@ namespace SerialAssist
             Controls.Add(pBottom);
             ResumeLayout(false);
             PerformLayout();
+        }
+
+        void UpdateAutoReHint()
+        {
+            if (lHint == null) return;
+            lHint.Text = autoReconnect ? "插拔自动重连已开启" : "插拔自动重连已关闭";
+            lHint.ForeColor = autoReconnect ? Color.Gray : Color.FromArgb(176, 48, 48);
         }
 
         public int CountOverlaps(StringBuilder rep)
@@ -1330,6 +1339,7 @@ namespace SerialAssist
                         case "autore":
                             autoReconnect = v == "1";
                             if (miAutoRe != null) miAutoRe.Checked = autoReconnect;
+                            UpdateAutoReHint();
                             break;
                     }
                 }
