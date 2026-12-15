@@ -42,7 +42,9 @@ namespace SerialAssist
         string wantPort = "", wantDesc = "";
         System.Windows.Forms.Timer tWatch;
         ToolStripMenuItem miAutoRe, miTsLine;
-        bool tsPerLine = false;
+        bool tsPerLine = true;
+        List<byte> lineBuf = new List<byte>();
+        System.Windows.Forms.Timer tFlush;
         Label lHint;
         int tickCount = 0;
         static readonly string[] EncNames = { "UTF-8", "GBK", "GB18030", "GB2312", "Big5", "UTF-16LE", "ASCII", "Latin-1" };
@@ -63,6 +65,9 @@ namespace SerialAssist
             tWatch.Interval = 800;
             tWatch.Tick += WatchTick;
             tWatch.Start();
+            tFlush = new System.Windows.Forms.Timer();
+            tFlush.Interval = 120;
+            tFlush.Tick += delegate { tFlush.Stop(); FlushPending(); };
             FormClosing += OnClosing;
         }
 
@@ -148,7 +153,7 @@ namespace SerialAssist
             Font = new Font("宋体", 9F);
             ClientSize = new Size(792, 561);
             MinimumSize = new Size(800, 600);
-            Text = "COMPad 串口调试器  v1.5  ·  原生 UTF-8";
+            Text = "COMPad 串口调试器  v1.6  ·  原生 UTF-8";
             BackColor = SystemColors.Control;
 
             int W = ClientSize.Width;
@@ -936,24 +941,77 @@ namespace SerialAssist
                     buf = b2;
                 }
                 if (IsDisposed) return;
-                BeginInvoke(new Action<byte[]>(HandleRx), new object[] { buf });
+                DateTime at = DateTime.Now;
+                BeginInvoke(new Action<byte[], DateTime>(HandleRx), new object[] { buf, at });
             }
             catch { }
         }
 
-        void HandleRx(byte[] data)
+        void HandleRx(byte[] data, DateTime at)
         {
-            DateTime now = DateTime.Now;
-            packets.Add(new Packet(now, data));
-            rxTotal += data.Length;
-            if (packets.Count > 20000)
+            if (!tsPerLine)
+            {
+                List<byte[]> one = new List<byte[]>();
+                one.Add(data);
+                EmitBatch(one, at);
+                return;
+            }
+            List<byte[]> lines = new List<byte[]>();
+            int start = 0;
+            for (int i = 0; i < data.Length; i++)
+            {
+                if (data[i] != 10) continue;
+                int pre = lineBuf.Count;
+                int len = i - start + 1;
+                byte[] line = new byte[pre + len];
+                if (pre > 0) lineBuf.CopyTo(line, 0);
+                lineBuf.Clear();
+                Array.Copy(data, start, line, pre, len);
+                start = i + 1;
+                lines.Add(line);
+            }
+            if (start < data.Length)
+            {
+                for (int i = start; i < data.Length; i++) lineBuf.Add(data[i]);
+                if (lineBuf.Count > 8192)
+                {
+                    lines.Add(lineBuf.ToArray());
+                    lineBuf.Clear();
+                }
+                else if (tFlush != null) { tFlush.Stop(); tFlush.Start(); }
+            }
+            if (lines.Count > 0) EmitBatch(lines, at);
+        }
+
+        void FlushPending()
+        {
+            if (lineBuf.Count == 0) return;
+            byte[] d = lineBuf.ToArray();
+            lineBuf.Clear();
+            List<byte[]> one = new List<byte[]>();
+            one.Add(d);
+            EmitBatch(one, DateTime.Now);
+        }
+
+        void EmitBatch(List<byte[]> items, DateTime at)
+        {
+            StringBuilder sb = new StringBuilder();
+            bool overflow = false;
+            for (int i = 0; i < items.Count; i++)
+            {
+                packets.Add(new Packet(at, items[i]));
+                rxTotal += items[i].Length;
+                if (packets.Count > 20000) { overflow = true; continue; }
+                sb.Append(Format(at, items[i]));
+            }
+            if (overflow)
             {
                 packets.RemoveRange(0, packets.Count - 20000);
                 Rerender();
             }
-            else
+            else if (sb.Length > 0)
             {
-                string s = Format(now, data);
+                string s = sb.ToString();
                 AppendRx(s);
                 if (rxWriter != null)
                 {
@@ -1043,6 +1101,16 @@ namespace SerialAssist
         {
             return Format(DateTime.Now, new UTF8Encoding(false).GetBytes(s));
         }
+
+        public void FeedTest(string s, int delayMs)
+        {
+            if (delayMs > 0) System.Threading.Thread.Sleep(delayMs);
+            HandleRx(new UTF8Encoding(false).GetBytes(s), DateTime.Now);
+        }
+
+        public void FlushTest() { FlushPending(); }
+        public string DumpRx() { return txtRx.Text; }
+        public void ResetRx() { ClearRx(); }
 
         public void SetTs(bool on)
         {
@@ -1734,22 +1802,44 @@ namespace SerialAssist
                 {
                     StringBuilder t2 = new StringBuilder();
                     f.SetTs(true);
-                    t2.AppendLine("[按包] 一次收到两行:");
-                    t2.Append(f.Fmt("low power\r\nStart PHY autonegotiation\r\n"));
-                    t2.AppendLine();
+
+                    t2.AppendLine("=== 逐行模式（默认）：三次独立读取，间隔 40ms ===");
                     f.SetTsPerLine(true);
-                    t2.AppendLine("[逐行] 同一次收到两行:");
-                    t2.Append(f.Fmt("low power\r\nStart PHY autonegotiation\r\n"));
+                    f.ResetRx();
+                    f.FeedTest("low power\r\n", 0);
+                    f.FeedTest("MOTOR: 4 =============电机停止=============\r\n", 40);
+                    f.FeedTest("回中完成！\r\n", 40);
+                    t2.Append(f.DumpRx());
                     t2.AppendLine();
-                    t2.AppendLine("[逐行] 半包（末尾没换行）:");
-                    t2.Append(f.Fmt("Waiting for PHY"));
+
+                    t2.AppendLine("=== 逐行模式：一整段一次到达（多行同一时刻）===");
+                    f.ResetRx();
+                    f.FeedTest("A 行\r\nB 行\r\nC 行\r\n", 0);
+                    t2.Append(f.DumpRx());
                     t2.AppendLine();
+
+                    t2.AppendLine("=== 逐行模式：末行没有换行符，120ms 后自动补出 ===");
+                    f.ResetRx();
+                    f.FeedTest("Waiting for PHY", 0);
+                    t2.AppendLine("(刚喂进去时输出长度=" + f.DumpRx().Length + ")");
+                    f.FlushTest();
+                    t2.Append(f.DumpRx());
+                    t2.AppendLine();
+
+                    t2.AppendLine("=== 按包模式（关掉逐行）===");
+                    f.SetTsPerLine(false);
+                    f.ResetRx();
+                    f.FeedTest("low power\r\nStart PHY autonegotiation\r\n", 0);
+                    t2.Append(f.DumpRx());
+                    t2.AppendLine();
+
                     System.IO.File.WriteAllText(
                         System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "fmt_test.txt"),
                         t2.ToString(), new UTF8Encoding(false));
                     f.Close();
                     Environment.Exit(0);
                 }
+
                 if (args.Length > 0 && args[0] == "--selftest")
                 {
                     f.Opacity = 0.01;
