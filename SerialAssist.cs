@@ -1117,6 +1117,8 @@ namespace SerialAssist
             chkTs.Checked = on;
         }
 
+        public bool TsLineOn { get { return tsPerLine; } }
+
         public void SetTsPerLine(bool on)
         {
             tsPerLine = on;
@@ -1477,6 +1479,7 @@ namespace SerialAssist
                     sb.AppendLine("multi=" + B64(multiList[i]));
                 }
                 sb.AppendLine("autore=" + (autoReconnect ? 1 : 0));
+                sb.AppendLine("ver=6");
                 File.WriteAllText(iniPath, sb.ToString(), new UTF8Encoding(false));
                 lblStatus.Text = "参数已保存";
             }
@@ -1495,6 +1498,7 @@ namespace SerialAssist
             try
             {
                 string[] lines = File.ReadAllLines(iniPath, new UTF8Encoding(false));
+                int cfgVer = 0;
                 multiList.Clear();
                 foreach (string line in lines)
                 {
@@ -1513,6 +1517,7 @@ namespace SerialAssist
                         case "hexshow": chkHexShow.Checked = v == "1"; break;
                         case "ts": chkTs.Checked = v == "1"; break;
                         case "tsline": tsPerLine = v == "1"; if (miTsLine != null) miTsLine.Checked = tsPerLine; break;
+                        case "ver": int.TryParse(v, out cfgVer); break;
                         case "wrap": chkWrap.Checked = v == "1"; break;
                         case "top": chkTop.Checked = v == "1"; break;
                         case "hexsend": chkHexSend.Checked = v == "1"; break;
@@ -1528,6 +1533,14 @@ namespace SerialAssist
                             UpdateAutoReHint();
                             break;
                     }
+                }
+
+                // 老版本 ini 没有 ver 字段，其中的 tsline=0 是当时「默认关」写下的，不代表用户选择，
+                // 统一迁移到 v1.6 的新默认（逐行）。要关掉就在菜单里显式取消，之后会写 ver=6。
+                if (cfgVer < 6)
+                {
+                    tsPerLine = true;
+                    if (miTsLine != null) miTsLine.Checked = true;
                 }
             }
             finally { loading = false; }
@@ -1792,6 +1805,7 @@ namespace SerialAssist
                     Application.DoEvents();
                     int bad2 = f.CountOverlaps(rep);
                     rep.AppendLine("[最大化] 重叠=" + bad2 + "  窗口=" + f.ClientSize.ToString());
+                    rep.AppendLine("[逐行时间戳] " + (f.TsLineOn ? "开" : "关"));
                     System.IO.File.WriteAllText(
                         System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "layout_check.txt"),
                         rep.ToString(), new UTF8Encoding(false));
